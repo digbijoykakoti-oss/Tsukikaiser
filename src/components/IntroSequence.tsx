@@ -490,17 +490,17 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
                   />
 
                   <div className="relative overflow-hidden rounded-xl border-2 border-purple-200/90 bg-[radial-gradient(ellipse_at_50%_40%,rgba(168,85,247,0.36),rgba(16,6,34,0.95)_76%)] p-1.5 shadow-[0_0_26px_rgba(192,132,252,0.65)] sm:p-2">
-                    <div className="relative overflow-hidden rounded-lg border border-dotted border-purple-200/55 px-5 py-10 text-center sm:px-12 sm:py-13">
+                    <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-lg border border-dotted border-purple-200/55 px-4 py-10 text-center sm:px-12 sm:py-13">
                       <span aria-hidden="true" className="absolute left-3 top-3 h-3.5 w-3.5 border-l-2 border-t-2 border-purple-200" />
                       <span aria-hidden="true" className="absolute right-3 top-3 h-3.5 w-3.5 border-r-2 border-t-2 border-purple-200" />
                       <span aria-hidden="true" className="absolute bottom-3 left-3 h-3.5 w-3.5 border-b-2 border-l-2 border-purple-200" />
                       <span aria-hidden="true" className="absolute bottom-3 right-3 h-3.5 w-3.5 border-b-2 border-r-2 border-purple-200" />
 
-                      <h1 className="relative font-display text-[clamp(1.75rem,8.5vw,3.75rem)] font-bold leading-none tracking-[0.06em] text-white uppercase sm:tracking-wider">
+                      <h1 className="relative max-w-full font-display text-[clamp(22px,7.8vw,56px)] font-bold leading-none tracking-[0.06em] text-white uppercase sm:tracking-wider">
                         Welcome
                       </h1>
 
-                      <p className="relative mt-4 font-mono text-[11px] tracking-[0.18em] text-purple-200 uppercase sm:text-sm sm:tracking-[0.26em]">
+                      <p className="relative mt-4 max-w-full font-mono text-[clamp(10px,2.8vw,14px)] tracking-[0.16em] text-purple-200 uppercase sm:tracking-[0.26em]">
                         Authentication Complete
                       </p>
                     </div>

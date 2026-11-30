@@ -116,11 +116,11 @@ export function ThankYouHologram() {
                 className="pointer-events-none absolute inset-x-10 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-purple-300 to-transparent"
               />
 
-              <h2 className="relative font-display text-[clamp(1.75rem,7.5vw,3rem)] font-bold tracking-[0.06em] text-white uppercase sm:tracking-wider">
+              <h2 className="relative font-display text-[clamp(22px,7vw,48px)] font-bold tracking-[0.06em] text-white uppercase sm:tracking-wider">
                 Thank You
               </h2>
 
-              <p className="relative mt-3 font-mono text-[11px] tracking-[0.2em] text-purple-200/90 uppercase sm:text-xs sm:tracking-[0.26em]">
+              <p className="relative mt-3 font-mono text-[clamp(10px,2.6vw,12px)] tracking-[0.18em] text-purple-200/90 uppercase sm:tracking-[0.26em]">
                 For Visiting
               </p>
             </div>
