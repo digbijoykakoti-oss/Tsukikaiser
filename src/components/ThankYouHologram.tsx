@@ -92,7 +92,7 @@ export function ThankYouHologram() {
             />
 
             <div
-              className="relative overflow-hidden bg-gradient-to-b from-[#1e0b3f]/90 via-[#0e0521]/95 to-[#160830]/90 px-8 py-12 text-center shadow-[inset_0_0_26px_rgba(168,85,247,0.34),0_0_28px_rgba(147,51,234,0.28)]"
+              className="relative overflow-hidden bg-gradient-to-b from-[#1e0b3f]/90 via-[#0e0521]/95 to-[#160830]/90 px-5 py-10 text-center shadow-[inset_0_0_26px_rgba(168,85,247,0.34),0_0_28px_rgba(147,51,234,0.28)] sm:px-8 sm:py-12"
               style={{
                 clipPath:
                   'polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px)',
@@ -116,11 +116,11 @@ export function ThankYouHologram() {
                 className="pointer-events-none absolute inset-x-10 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-purple-300 to-transparent"
               />
 
-              <h2 className="relative font-display text-4xl font-bold tracking-wider text-white uppercase sm:text-5xl">
+              <h2 className="relative font-display text-[clamp(1.75rem,7.5vw,3rem)] font-bold tracking-[0.06em] text-white uppercase sm:tracking-wider">
                 Thank You
               </h2>
 
-              <p className="relative mt-3 font-mono text-xs tracking-[0.26em] text-purple-200/90 uppercase">
+              <p className="relative mt-3 font-mono text-[11px] tracking-[0.2em] text-purple-200/90 uppercase sm:text-xs sm:tracking-[0.26em]">
                 For Visiting
               </p>
             </div>

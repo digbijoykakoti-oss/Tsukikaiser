@@ -431,12 +431,12 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
                   <div className="absolute inset-[46px] rounded-full border-[3px] border-emerald-200/90 shadow-[0_0_22px_rgba(74,222,128,0.75)]" />
 
                   {/* Central Green Access Granted Orb */}
-                  <div className="relative flex h-44 w-44 flex-col items-center justify-center rounded-full border-2 border-emerald-200/90 bg-[radial-gradient(circle_at_50%_40%,rgba(34,197,94,0.48),rgba(4,26,16,0.94)_74%)] p-5 text-center shadow-[0_0_24px_rgba(74,222,128,0.7)] sm:h-48 sm:w-48">
-                    <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-emerald-200/85 bg-emerald-500/25">
+                  <div className="relative flex h-44 w-44 flex-col items-center justify-center rounded-full border-2 border-emerald-200/90 bg-[radial-gradient(circle_at_50%_40%,rgba(34,197,94,0.48),rgba(4,26,16,0.94)_74%)] p-4 text-center shadow-[0_0_24px_rgba(74,222,128,0.7)] sm:h-48 sm:w-48 sm:p-5">
+                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-emerald-200/85 bg-emerald-500/25">
                       <Check className="h-5 w-5 text-emerald-50" strokeWidth={2.6} aria-hidden="true" />
                     </div>
 
-                    <h2 className="font-display text-xl font-bold tracking-wide text-emerald-50 sm:text-2xl">
+                    <h2 className="font-display text-lg font-bold leading-tight tracking-wide text-emerald-50 sm:text-2xl">
                       Access Granted
                     </h2>
                   </div>
@@ -479,7 +479,7 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
                 </svg>
 
                 {/* Futuristic Biometric-Style Purple Rectangular HUD Box */}
-                <div className="relative w-full max-w-lg px-4 py-4">
+                <div className="relative w-full max-w-lg px-3 py-3 sm:px-4 sm:py-4">
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 rounded-2xl border border-purple-400/35"
@@ -489,18 +489,18 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
                     className="pointer-events-none absolute inset-2 rounded-xl border-[3px] border-dashed border-purple-400/50"
                   />
 
-                  <div className="relative overflow-hidden rounded-xl border-2 border-purple-200/90 bg-[radial-gradient(ellipse_at_50%_40%,rgba(168,85,247,0.36),rgba(16,6,34,0.95)_76%)] p-2 shadow-[0_0_26px_rgba(192,132,252,0.65)]">
-                    <div className="relative overflow-hidden rounded-lg border border-dotted border-purple-200/55 px-8 py-11 text-center sm:px-12 sm:py-13">
+                  <div className="relative overflow-hidden rounded-xl border-2 border-purple-200/90 bg-[radial-gradient(ellipse_at_50%_40%,rgba(168,85,247,0.36),rgba(16,6,34,0.95)_76%)] p-1.5 shadow-[0_0_26px_rgba(192,132,252,0.65)] sm:p-2">
+                    <div className="relative overflow-hidden rounded-lg border border-dotted border-purple-200/55 px-5 py-10 text-center sm:px-12 sm:py-13">
                       <span aria-hidden="true" className="absolute left-3 top-3 h-3.5 w-3.5 border-l-2 border-t-2 border-purple-200" />
                       <span aria-hidden="true" className="absolute right-3 top-3 h-3.5 w-3.5 border-r-2 border-t-2 border-purple-200" />
                       <span aria-hidden="true" className="absolute bottom-3 left-3 h-3.5 w-3.5 border-b-2 border-l-2 border-purple-200" />
                       <span aria-hidden="true" className="absolute bottom-3 right-3 h-3.5 w-3.5 border-b-2 border-r-2 border-purple-200" />
 
-                      <h1 className="relative font-display text-5xl font-bold tracking-wider text-white uppercase sm:text-6xl">
+                      <h1 className="relative font-display text-[clamp(1.75rem,8.5vw,3.75rem)] font-bold leading-none tracking-[0.06em] text-white uppercase sm:tracking-wider">
                         Welcome
                       </h1>
 
-                      <p className="relative mt-4 font-mono text-xs tracking-[0.26em] text-purple-200 uppercase sm:text-sm">
+                      <p className="relative mt-4 font-mono text-[11px] tracking-[0.18em] text-purple-200 uppercase sm:text-sm sm:tracking-[0.26em]">
                         Authentication Complete
                       </p>
                     </div>
