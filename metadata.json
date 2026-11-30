@@ -1,0 +1,6 @@
+{
+  "name": "Julian Mercer — Personal Portfolio",
+  "description": "Futuristic shooting star personal portfolio featuring a 3D purple holographic scanning, access granted, and welcome intro sequence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
