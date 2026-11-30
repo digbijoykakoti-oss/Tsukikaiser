@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check } from 'lucide-react';
+import { Check, Volume2, VolumeX } from 'lucide-react';
+import { welcomeVoice } from '../utils/holoSound';
 
 type IntroStage = 'scanning' | 'granted' | 'welcome';
 
@@ -13,6 +14,33 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
   const [scanProgress, setScanProgress] = useState(0);
   const [bootPhase, setBootPhase] = useState<'ignite' | 'calibrate' | 'scan'>('ignite');
   const [tilt, setTilt] = useState({ rx: 8, ry: -8 });
+  const [muted, setMuted] = useState(() => welcomeVoice.isMuted());
+  const stageRef = useRef<IntroStage>('scanning');
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
+
+  // Preload voices and unlock speechSynthesis on first user interaction
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+    }
+
+    const handleUnlock = () => {
+      welcomeVoice.unlock();
+      if (stageRef.current === 'welcome') {
+        welcomeVoice.speakWelcome();
+      }
+    };
+
+    window.addEventListener('pointerdown', handleUnlock, { once: true, passive: true });
+    window.addEventListener('keydown', handleUnlock, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('keydown', handleUnlock);
+    };
+  }, []);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,7 +55,6 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
 
     const tickProgress = (now: number) => {
       const elapsed = now - startTime;
-      // Ease progress so boot-up builds momentum then locks to 100%
       const linear = Math.min(1, elapsed / scanDuration);
       const eased = linear < 0.25 ? linear * 0.6 : 0.15 + ((linear - 0.25) / 0.75) * 0.85;
       const pct = Math.min(100, Math.round(eased * 100));
@@ -54,17 +81,19 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
 
     const welcomeTimer = window.setTimeout(() => {
       setStage('welcome');
+      welcomeVoice.speakWelcome();
     }, 4850);
 
     const completeTimer = window.setTimeout(() => {
       onComplete();
-    }, 6950);
+    }, 7350);
 
     return () => {
       window.cancelAnimationFrame(progressFrame);
       window.clearTimeout(grantedTimer);
       window.clearTimeout(welcomeTimer);
       window.clearTimeout(completeTimer);
+      welcomeVoice.stop();
     };
   }, [onComplete]);
 
@@ -79,50 +108,70 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     });
   };
 
+  const handleToggleSound = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    welcomeVoice.setMuted(nextMuted);
+    if (!nextMuted) {
+      welcomeVoice.unlock();
+      if (stage === 'welcome') {
+        welcomeVoice.speakWelcome();
+      }
+    }
+  };
+
   const radius = 114;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (scanProgress / 100) * circumference;
 
-  const statusWord =
-    bootPhase === 'ignite'
-      ? 'Booting Core'
-      : bootPhase === 'calibrate'
-        ? 'Calibrating 3D'
-        : 'Scanning';
+  const statusWord = bootPhase === 'ignite' ? 'Booting' : 'Scanning';
 
   return (
     <motion.div
       onPointerMove={handlePointerMove}
       onClick={() => {
-        if (stage === 'welcome') onComplete();
+        if (stage === 'welcome') {
+          welcomeVoice.stop();
+          onComplete();
+        }
       }}
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.04, filter: 'blur(8px)' }}
       transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#030208] px-6"
       role="dialog"
-      aria-label="3D futuristic scanning sequence"
+      aria-label="3D holographic scanning sequence"
     >
-      {/* 3D Perspective Chamber: Grid Floor, Ceiling & Volumetric Horizon */}
+      {/* Top-Right Minimal Icon-Only Sound Toggle */}
+      <button
+        type="button"
+        onClick={handleToggleSound}
+        aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+        className="absolute right-5 top-5 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border border-purple-400/30 bg-purple-950/40 text-purple-200 transition-colors hover:border-purple-300/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+      >
+        {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+      </button>
+
+      {/* 3D Holographic Chamber Backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Ambient Colored Bloom */}
         <motion.div
           initial={{ opacity: 0, scale: 0.4 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute left-1/2 top-1/2 h-[620px] w-[620px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-700 blur-3xl"
+          className="absolute left-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-700 blur-3xl"
           style={{
             background:
               stage === 'granted'
                 ? 'radial-gradient(circle, rgba(34,197,94,0.36) 0%, rgba(16,185,129,0.12) 45%, rgba(3,2,8,0) 75%)'
-                : 'radial-gradient(circle, rgba(168,85,247,0.45) 0%, rgba(126,34,206,0.18) 45%, rgba(3,2,8,0) 75%)',
+                : 'radial-gradient(circle, rgba(168,85,247,0.48) 0%, rgba(126,34,206,0.2) 45%, rgba(3,2,8,0) 75%)',
           }}
         />
 
         {/* Boot-up Optical Horizon Flash */}
         <motion.div
           initial={{ scaleX: 0, opacity: 1 }}
-          animate={{ scaleX: 1, opacity: 0.42 }}
+          animate={{ scaleX: 1, opacity: 0.45 }}
           transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
           className="absolute left-1/2 top-1/2 h-[2px] w-[96vw] max-w-5xl -translate-x-1/2 -translate-y-1/2 blur-[0.8px] transition-colors duration-700"
           style={{
@@ -136,15 +185,15 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
         {/* 3D Perspective Wireframe Floor Grid */}
         <motion.div
           initial={{ opacity: 0 }}
-          animate={{ opacity: 0.36 }}
+          animate={{ opacity: 0.38 }}
           transition={{ duration: 0.85, delay: 0.15 }}
           className="absolute inset-x-0 bottom-0 h-[44vh]"
           style={{
             backgroundImage:
               stage === 'granted'
                 ? 'linear-gradient(to right, rgba(74,222,128,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(74,222,128,0.22) 1px, transparent 1px)'
-                : 'linear-gradient(to right, rgba(168,85,247,0.24) 1px, transparent 1px), linear-gradient(to bottom, rgba(168,85,247,0.24) 1px, transparent 1px)',
-            backgroundSize: '46px 46px',
+                : 'linear-gradient(to right, rgba(168,85,247,0.25) 1px, transparent 1px), linear-gradient(to bottom, rgba(168,85,247,0.25) 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
             transform: 'perspective(500px) rotateX(70deg) scale(1.75)',
             transformOrigin: 'bottom center',
             maskImage: 'linear-gradient(to top, rgba(0,0,0,0.95), transparent)',
@@ -153,10 +202,10 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
         />
       </div>
 
-      {/* 3D Interactive Stage */}
+      {/* 3D Interactive Hologram Stage */}
       <div className="scene-3d relative z-10 flex w-full max-w-2xl items-center justify-center">
         <AnimatePresence mode="wait">
-          {/* STAGE 1: FUTURISTIC 3D BOOT-UP & GYROSCOPE SCANNING SPHERE */}
+          {/* STAGE 1: SPINNING 3D HOLOGRAM PROJECTION SCANNER */}
           {stage === 'scanning' && (
             <motion.div
               key="stage-scanning"
@@ -164,102 +213,98 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
               animate={{ opacity: 1, scaleY: 1, scaleX: 1 }}
               exit={{ opacity: 0, scale: 1.12, rotateX: 14 }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="preserve-3d relative flex flex-col items-center"
+              className="preserve-3d animate-holo-flicker relative flex flex-col items-center"
               style={{
                 transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
                 transition: 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             >
-              {/* Multi-Axis 3D Holographic Gimbal Assembly */}
+              {/* Hologram Volumetric Projection Beam From Base Emitter */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-16 h-64 w-80 opacity-45 blur-md"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgba(192,132,252,0.55) 0%, rgba(147,51,234,0.18) 55%, transparent 100%)',
+                  clipPath: 'polygon(36% 100%, 64% 100%, 96% 0%, 4% 0%)',
+                  transform: 'translateZ(-40px)',
+                }}
+              />
+
+              {/* Multi-Axis Spinning 3D Holographic Sphere */}
               <div className="preserve-3d relative flex h-80 w-80 items-center justify-center sm:h-[360px] sm:w-[360px]">
-                {/* Deep Z-Back Calibration Halo */}
+                {/* Deep Z-Back Holographic Field */}
                 <motion.div
                   initial={{ opacity: 0, scale: 0.5 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.7, delay: 0.2 }}
-                  className="absolute inset-2 rounded-full border border-purple-500/30 bg-purple-950/20 shadow-[0_0_80px_rgba(147,51,234,0.45)]"
-                  style={{ transform: 'translateZ(-52px)' }}
+                  className="absolute inset-2 rounded-full border border-purple-500/35 bg-purple-950/20 shadow-[0_0_90px_rgba(147,51,234,0.55)]"
+                  style={{ transform: 'translateZ(-56px)' }}
                 />
 
-                {/* 3D Gyroscope Ring X */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5, delay: 0.25 }}
-                  className="animate-gyro-x absolute -inset-2 rounded-full border-2 border-purple-400/55 shadow-[0_0_24px_rgba(168,85,247,0.45)]"
-                />
+                {/* Fast Spinning 3D Hologram Ring 1 */}
+                <div className="animate-holo-1 absolute -inset-3 rounded-full border-2 border-purple-300/75 shadow-[0_0_28px_rgba(192,132,252,0.75)]" />
 
-                {/* 3D Gyroscope Ring Y */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5, delay: 0.35 }}
-                  className="animate-gyro-y absolute inset-1 rounded-full border border-dashed border-fuchsia-300/50"
-                />
+                {/* Fast Spinning 3D Hologram Ring 2 */}
+                <div className="animate-holo-2 absolute inset-0 rounded-full border-2 border-dashed border-fuchsia-300/70 shadow-[0_0_22px_rgba(232,121,249,0.55)]" />
 
-                {/* 3D Gyroscope Ring Z */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5, delay: 0.45 }}
-                  className="animate-gyro-z absolute inset-5 rounded-full border border-purple-300/40"
-                />
+                {/* Fast Spinning 3D Hologram Ring 3 */}
+                <div className="animate-holo-3 absolute inset-3 rounded-full border border-purple-200/55" />
 
-                {/* Main Neon Purple Progress Ring */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.75 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.6, delay: 0.2 }}
-                  className="absolute inset-7 rounded-full border-[3px] border-purple-400/80 shadow-[0_0_45px_rgba(168,85,247,0.9),0_0_100px_rgba(147,51,234,0.55),inset_0_0_32px_rgba(168,85,247,0.55)]"
-                  style={{ transform: 'translateZ(10px)' }}
-                />
-
-                {/* SVG High-Precision Progress Arc & Graduated Ticks */}
+                {/* Outer Segmented Rotating HUD Ring */}
                 <svg
                   viewBox="0 0 260 260"
-                  className="absolute inset-0 h-full w-full drop-shadow-[0_0_18px_rgba(216,180,254,0.95)]"
-                  style={{ transform: 'translateZ(26px) rotate(-90deg)' }}
+                  className="animate-holo-flat absolute inset-0 h-full w-full drop-shadow-[0_0_16px_rgba(216,180,254,0.9)]"
                   aria-hidden="true"
                 >
                   <circle
                     cx="130"
                     cy="130"
-                    r="122"
+                    r="124"
                     fill="none"
-                    stroke="rgba(192,132,252,0.28)"
-                    strokeWidth="2"
-                    strokeDasharray="2 10"
+                    stroke="rgba(216,180,254,0.45)"
+                    strokeWidth="2.5"
+                    strokeDasharray="18 12 4 12"
                   />
+                  <circle
+                    cx="130"
+                    cy="130"
+                    r="102"
+                    fill="none"
+                    stroke="rgba(168,85,247,0.4)"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 8"
+                  />
+                </svg>
+
+                {/* Main Neon Purple Progress Ring */}
+                <svg
+                  viewBox="0 0 260 260"
+                  className="absolute inset-0 h-full w-full drop-shadow-[0_0_20px_rgba(216,180,254,0.95)]"
+                  style={{ transform: 'translateZ(30px) rotate(-90deg)' }}
+                  aria-hidden="true"
+                >
                   <circle
                     cx="130"
                     cy="130"
                     r="114"
                     fill="none"
-                    stroke="rgba(168,85,247,0.18)"
+                    stroke="rgba(168,85,247,0.2)"
                     strokeWidth="3"
-                  />
-                  <circle
-                    cx="130"
-                    cy="130"
-                    r="92"
-                    fill="none"
-                    stroke="rgba(216,180,254,0.22)"
-                    strokeWidth="1"
-                    strokeDasharray="5 7"
                   />
                   <circle
                     cx="130"
                     cy="130"
                     r={radius}
                     fill="none"
-                    stroke="url(#purpleBootGrad)"
+                    stroke="url(#purpleHoloGrad)"
                     strokeWidth="5.5"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
                     strokeDashoffset={dashOffset}
                   />
                   <defs>
-                    <linearGradient id="purpleBootGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <linearGradient id="purpleHoloGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#9333ea" />
                       <stop offset="55%" stopColor="#e879f9" />
                       <stop offset="100%" stopColor="#ffffff" />
@@ -267,63 +312,59 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
                   </defs>
                 </svg>
 
-                {/* Volumetric Inner 3D Core Chamber */}
+                {/* Central Translucent 3D Hologram Core */}
                 <motion.div
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.55, delay: 0.35 }}
-                  className="relative flex h-48 w-48 flex-col items-center justify-center overflow-hidden rounded-full border border-purple-200/55 bg-[#080314]/92 shadow-[inset_0_0_46px_rgba(147,51,234,0.55),0_0_40px_rgba(168,85,247,0.45)] sm:h-52 sm:w-52"
-                  style={{ transform: 'translateZ(42px)' }}
+                  transition={{ duration: 0.55, delay: 0.3 }}
+                  className="relative flex h-48 w-48 flex-col items-center justify-center overflow-hidden rounded-full border border-purple-200/65 bg-purple-950/35 backdrop-blur-sm shadow-[inset_0_0_50px_rgba(168,85,247,0.6),0_0_48px_rgba(192,132,252,0.55)] sm:h-52 sm:w-52"
+                  style={{ transform: 'translateZ(46px)' }}
                 >
-                  {/* Conic Rotating Radar Sweep */}
+                  {/* Hologram Scanline Texture */}
                   <div
                     aria-hidden="true"
-                    className="animate-radar-sweep pointer-events-none absolute inset-0 rounded-full opacity-55"
+                    className="pointer-events-none absolute inset-0 opacity-35"
                     style={{
-                      background:
-                        'conic-gradient(from 0deg, rgba(192,132,252,0.55) 0deg, rgba(168,85,247,0.12) 48deg, transparent 90deg)',
+                      backgroundImage:
+                        'repeating-linear-gradient(0deg, rgba(216,180,254,0.22) 0px, rgba(216,180,254,0.22) 1px, transparent 1px, transparent 4px)',
                     }}
                   />
 
-                  {/* Holographic Wireframe Reticle */}
-                  <svg
-                    viewBox="0 0 120 120"
-                    className="pointer-events-none absolute h-36 w-36 text-purple-300/30"
-                    fill="none"
+                  {/* Fast Conic Radar Sweep */}
+                  <div
                     aria-hidden="true"
-                  >
-                    <circle cx="60" cy="60" r="48" stroke="currentColor" strokeWidth="1" />
-                    <polygon
-                      points="60,12 102,36 102,84 60,108 18,84 18,36"
-                      stroke="currentColor"
-                      strokeWidth="1"
-                    />
-                    <line x1="60" y1="6" x2="60" y2="114" stroke="currentColor" strokeWidth="0.8" />
-                    <line x1="6" y1="60" x2="114" y2="60" stroke="currentColor" strokeWidth="0.8" />
-                  </svg>
+                    className="animate-radar-sweep pointer-events-none absolute inset-0 rounded-full opacity-65"
+                    style={{
+                      background:
+                        'conic-gradient(from 0deg, rgba(232,121,249,0.6) 0deg, rgba(168,85,247,0.14) 52deg, transparent 96deg)',
+                    }}
+                  />
 
-                  {/* Active Laser Scan Plane */}
-                  <div className="animate-scan-beam pointer-events-none absolute inset-x-0 h-12 bg-gradient-to-b from-transparent via-purple-400/55 to-transparent">
-                    <div className="h-[2.5px] w-full bg-purple-50 shadow-[0_0_18px_5px_rgba(216,180,254,0.95)]" />
+                  {/* Volumetric Laser Scan Plane */}
+                  <div className="animate-scan-beam pointer-events-none absolute inset-x-0 h-12 bg-gradient-to-b from-transparent via-purple-300/60 to-transparent">
+                    <div className="h-[2.5px] w-full bg-white shadow-[0_0_18px_5px_rgba(232,121,249,0.95)]" />
                   </div>
 
-                  <span className="relative font-display text-5xl font-bold tracking-tight text-white tabular-nums drop-shadow-[0_0_24px_rgba(216,180,254,0.95)]">
+                  <span className="relative font-display text-5xl font-bold tracking-tight text-white tabular-nums drop-shadow-[0_0_24px_rgba(232,121,249,0.95)]">
                     {scanProgress}
                     <span className="ml-0.5 text-2xl text-purple-200">%</span>
                   </span>
 
-                  <span className="relative mt-2 font-mono text-[11px] tracking-[0.26em] text-purple-200 uppercase drop-shadow-[0_0_10px_rgba(192,132,252,0.8)]">
+                  <span className="relative mt-2 font-mono text-[11px] tracking-[0.26em] text-purple-100 uppercase drop-shadow-[0_0_10px_rgba(192,132,252,0.9)]">
                     {statusWord}
                   </span>
                 </motion.div>
               </div>
 
-              {/* Realistic Floor Neon Reflection */}
+              {/* 3D Hologram Projector Emitter Base Disc */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none mt-4 h-14 w-68 rounded-full bg-purple-500/35 blur-xl"
-                style={{ transform: 'rotateX(76deg) translateZ(-24px)' }}
-              />
+                className="pointer-events-none mt-2 flex items-center justify-center"
+                style={{ transform: 'rotateX(75deg) translateZ(-22px)' }}
+              >
+                <div className="h-24 w-56 rounded-full border-2 border-purple-400/70 bg-purple-600/25 shadow-[0_0_45px_rgba(168,85,247,0.75)]" />
+                <div className="absolute h-12 w-28 rounded-full bg-purple-300/60 blur-md" />
+              </div>
             </motion.div>
           )}
 

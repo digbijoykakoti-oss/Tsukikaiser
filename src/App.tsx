@@ -4,12 +4,14 @@ import { EDUCATION, SKILLS } from './data/portfolioData';
 import { ShootingStarSky } from './components/ShootingStarSky';
 import { IntroSequence } from './components/IntroSequence';
 import { TopNav } from './components/TopNav';
+import { welcomeVoice } from './utils/holoSound';
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [introKey, setIntroKey] = useState(0);
 
   const handleReplayIntro = () => {
+    welcomeVoice.unlock();
     setIntroKey((k) => k + 1);
     setShowIntro(true);
   };
@@ -164,18 +166,9 @@ export default function App() {
         <footer className="border-t border-white/[0.08] bg-[#040308]/90 py-8">
           <div className="mx-auto flex max-w-[1160px] flex-col items-center justify-between gap-4 px-6 text-xs text-zinc-500 sm:flex-row">
             <p>© {new Date().getFullYear()} Digbijoy Kakoti</p>
-            <div className="flex items-center gap-6">
-              <button
-                type="button"
-                onClick={handleReplayIntro}
-                className="text-zinc-400 transition-colors hover:text-purple-300"
-              >
-                Replay Intro
-              </button>
-              <a href="#home" className="text-zinc-400 transition-colors hover:text-white">
-                Back to Top
-              </a>
-            </div>
+            <a href="#home" className="text-zinc-400 transition-colors hover:text-white">
+              Back to Top
+            </a>
           </div>
         </footer>
       </div>
