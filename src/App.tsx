@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { EDUCATION, SKILLS } from './data/portfolioData';
 import { ShootingStarSky } from './components/ShootingStarSky';
 import { IntroSequence } from './components/IntroSequence';
 import { TopNav } from './components/TopNav';
 import { ThankYouHologram } from './components/ThankYouHologram';
-import { introAudio } from './utils/holoSound';
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [introKey, setIntroKey] = useState(0);
 
   const handleReplayIntro = () => {
-    introAudio.unlock();
     setIntroKey((k) => k + 1);
     setShowIntro(true);
   };
@@ -31,7 +29,7 @@ export default function App() {
 
       {/* Main Portfolio Content */}
       <div
-        className={`relative z-10 transition-opacity duration-700 ${
+        className={`relative z-10 transition-opacity duration-300 ${
           showIntro ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
       >
@@ -40,15 +38,10 @@ export default function App() {
         <main>
           {/* HERO SECTION */}
           <section className="mx-auto flex min-h-[calc(100vh-73px)] max-w-[1160px] flex-col items-center justify-center px-6 py-20 text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: showIntro ? 0 : 1, y: showIntro ? 16 : 0 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="flex flex-col items-center"
-            >
+            <div className="flex flex-col items-center">
               <h1 className="font-display text-4xl font-bold tracking-tight text-white [text-wrap:balance] sm:text-6xl">
                 I&apos;m{' '}
-                <span className="text-purple-400 drop-shadow-[0_0_24px_rgba(168,85,247,0.45)]">
+                <span className="text-purple-400 [text-shadow:0_0_22px_rgba(168,85,247,0.45)]">
                   Digbijoy
                 </span>{' '}
                 Kakoti
@@ -60,11 +53,11 @@ export default function App() {
 
               <a
                 href="#about"
-                className="mt-10 inline-flex min-h-[46px] items-center justify-center rounded-full border border-purple-400/60 bg-purple-950/20 px-8 py-3 text-sm font-medium text-white shadow-[0_0_22px_rgba(147,51,234,0.28)] transition-all hover:border-purple-300 hover:bg-purple-600/25 hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 whitespace-nowrap shrink-0"
+                className="mt-10 inline-flex min-h-[46px] items-center justify-center rounded-full border border-purple-400/60 bg-purple-950/20 px-8 py-3 text-sm font-medium text-white shadow-[0_0_20px_rgba(147,51,234,0.28)] transition-colors hover:border-purple-300 hover:bg-purple-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 whitespace-nowrap shrink-0"
               >
                 Explore My World
               </a>
-            </motion.div>
+            </div>
           </section>
 
           {/* ABOUT ME SECTION */}
@@ -74,7 +67,7 @@ export default function App() {
           >
             <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               About{' '}
-              <span className="text-purple-400 drop-shadow-[0_0_18px_rgba(168,85,247,0.45)]">
+              <span className="text-purple-400 [text-shadow:0_0_18px_rgba(168,85,247,0.45)]">
                 Me
               </span>
             </h2>
@@ -93,7 +86,7 @@ export default function App() {
           >
             <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               My{' '}
-              <span className="text-purple-400 drop-shadow-[0_0_18px_rgba(168,85,247,0.45)]">
+              <span className="text-purple-400 [text-shadow:0_0_18px_rgba(168,85,247,0.45)]">
                 Skills
               </span>
             </h2>
@@ -117,7 +110,7 @@ export default function App() {
           >
             <h2 className="text-center font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               My{' '}
-              <span className="text-purple-400 drop-shadow-[0_0_22px_rgba(168,85,247,0.55)]">
+              <span className="text-purple-400 [text-shadow:0_0_20px_rgba(168,85,247,0.5)]">
                 Education
               </span>
             </h2>

@@ -3,11 +3,11 @@ import { useEffect, useRef } from 'react';
 interface Star {
   x: number;
   y: number;
-  radius: number;
+  size: number;
   baseAlpha: number;
   twinkleSpeed: number;
   twinklePhase: number;
-  colorPrefix: string;
+  color: string;
 }
 
 interface ShootingStar {
@@ -27,6 +27,8 @@ interface ShootingStarSkyProps {
   paused?: boolean;
   intensity?: 'calm' | 'vivid';
 }
+
+const STAR_COLORS = ['#f4f4f8', '#f4f4f8', '#ddd6fe', '#c084fc'];
 
 export function ShootingStarSky({
   interactive = true,
@@ -51,7 +53,6 @@ export function ShootingStarSky({
     let animationFrameId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
-    // Cap DPR to 1 on low-power/mobile devices and 1.5 max on desktop for smooth 60fps
     let dpr = isLowPowerDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 
     const stars: Star[] = [];
@@ -59,23 +60,18 @@ export function ShootingStarSky({
 
     const createStars = () => {
       stars.length = 0;
-      const maxStars = isLowPowerDevice ? 65 : 130;
-      const count = Math.min(maxStars, Math.max(40, Math.floor((width * height) / 14000)));
-      const prefixes = [
-        'rgba(244,244,248,',
-        'rgba(244,244,248,',
-        'rgba(221,214,254,',
-        'rgba(192,132,252,',
-      ];
+      const maxStars = isLowPowerDevice ? 55 : 110;
+      const count = Math.min(maxStars, Math.max(36, Math.floor((width * height) / 16000)));
       for (let i = 0; i < count; i++) {
+        const r = Math.random() * 1.35 + 0.4;
         stars.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          radius: Math.random() * 1.35 + 0.4,
+          size: r * 1.65,
           baseAlpha: Math.random() * 0.6 + 0.25,
-          twinkleSpeed: Math.random() * 0.02 + 0.008,
+          twinkleSpeed: Math.random() * 1.2 + 0.5,
           twinklePhase: Math.random() * Math.PI * 2,
-          colorPrefix: prefixes[i % prefixes.length],
+          color: STAR_COLORS[i % STAR_COLORS.length],
         });
       }
     };
@@ -141,19 +137,19 @@ export function ShootingStarSky({
       window.addEventListener('click', handleCanvasClick, { passive: true });
     }
 
-    let frame = 0;
     let lastTime = performance.now();
-    // Target ~30fps on low-power mobile devices to keep CPU cool and UI super responsive
-    const frameInterval = isLowPowerDevice ? 1000 / 36 : 1000 / 60;
+    const frameInterval = isLowPowerDevice ? 1000 / 32 : 1000 / 60;
     const maxConcurrentMeteors = isLowPowerDevice ? 3 : 5;
 
     const drawStaticFrame = () => {
       ctx.clearRect(0, 0, width, height);
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
-        ctx.fillStyle = `${s.colorPrefix}${s.baseAlpha.toFixed(2)})`;
-        ctx.fillRect(s.x, s.y, s.radius * 1.6, s.radius * 1.6);
+        ctx.globalAlpha = s.baseAlpha;
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
       }
+      ctx.globalAlpha = 1;
     };
 
     if (prefersReducedMotion) {
@@ -168,24 +164,30 @@ export function ShootingStarSky({
 
     const render = (now: number) => {
       animationFrameId = window.requestAnimationFrame(render);
-      if (document.hidden) return;
+      if (document.hidden) {
+        lastTime = now;
+        return;
+      }
 
-      const delta = now - lastTime;
-      if (delta < frameInterval) return;
-      lastTime = now - (delta % frameInterval);
+      const elapsed = now - lastTime;
+      if (elapsed < frameInterval) return;
 
-      frame++;
+      // Clamp delta to prevent teleporting after tab switches
+      const dtScale = Math.min(2.5, elapsed / 16.667);
+      lastTime = now;
+
+      const timeSec = now * 0.001;
       ctx.clearRect(0, 0, width, height);
 
-      // Draw stars cleanly without expensive arc tessellation on tiny dots
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
-        const twinkle = 0.58 + 0.42 * Math.sin(frame * s.twinkleSpeed + s.twinklePhase);
-        const alpha = (s.baseAlpha * twinkle).toFixed(2);
-        ctx.fillStyle = `${s.colorPrefix}${alpha})`;
-        const size = s.radius * 1.7;
-        ctx.fillRect(s.x, s.y, size, size);
+        const twinkle = 0.58 + 0.42 * Math.sin(timeSec * s.twinkleSpeed + s.twinklePhase);
+        ctx.globalAlpha = s.baseAlpha * twinkle;
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
       }
+
+      ctx.globalAlpha = 1;
 
       const spawnProbability = intensity === 'vivid' ? (isLowPowerDevice ? 0.025 : 0.032) : 0.015;
       if (shootingStars.length < maxConcurrentMeteors && Math.random() < spawnProbability) {
@@ -194,10 +196,9 @@ export function ShootingStarSky({
 
       for (let i = shootingStars.length - 1; i >= 0; i--) {
         const star = shootingStars[i];
-        const stepScale = isLowPowerDevice ? 1.45 : 1;
-        star.x += star.vx * stepScale;
-        star.y += star.vy * stepScale;
-        star.life += stepScale;
+        star.x += star.vx * dtScale;
+        star.y += star.vy * dtScale;
+        star.life += dtScale;
 
         const progress = star.life / star.maxLife;
         const fade =
@@ -213,15 +214,16 @@ export function ShootingStarSky({
 
         const grad = ctx.createLinearGradient(star.x, star.y, tailX, tailY);
         if (star.isWhite) {
-          grad.addColorStop(0, `rgba(255,255,255,${(0.92 * fade).toFixed(2)})`);
-          grad.addColorStop(0.3, `rgba(216,180,254,${(0.65 * fade).toFixed(2)})`);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.3, '#d8b4fe');
           grad.addColorStop(1, 'rgba(139,92,246,0)');
         } else {
-          grad.addColorStop(0, `rgba(255,255,255,${(0.92 * fade).toFixed(2)})`);
-          grad.addColorStop(0.28, `rgba(168,85,247,${(0.78 * fade).toFixed(2)})`);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.28, '#a855f7');
           grad.addColorStop(1, 'rgba(88,28,135,0)');
         }
 
+        ctx.globalAlpha = fade;
         ctx.strokeStyle = grad;
         ctx.lineWidth = star.width * 2;
         ctx.lineCap = 'round';
@@ -230,21 +232,20 @@ export function ShootingStarSky({
         ctx.lineTo(tailX, tailY);
         ctx.stroke();
 
-        // Fast soft star head without per-frame radial gradient allocation
-        ctx.fillStyle = `rgba(192,132,252,${(0.35 * fade).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(star.x, star.y, 5.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = 0.35 * fade;
+        ctx.fillStyle = '#c084fc';
+        ctx.fillRect(star.x - 4, star.y - 4, 8, 8);
 
-        ctx.fillStyle = `rgba(255,255,255,${(0.95 * fade).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(star.x, star.y, 2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = 0.95 * fade;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(star.x - 1.5, star.y - 1.5, 3, 3);
 
         if (star.life >= star.maxLife || star.x > width + 200 || star.y > height + 200) {
           shootingStars.splice(i, 1);
         }
       }
+
+      ctx.globalAlpha = 1;
     };
 
     animationFrameId = window.requestAnimationFrame(render);
