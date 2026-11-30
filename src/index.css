@@ -85,27 +85,6 @@
   }
 }
 
-@keyframes holoFlicker {
-  0%, 100% {
-    opacity: 1;
-  }
-  48% {
-    opacity: 0.96;
-  }
-  50% {
-    opacity: 0.82;
-  }
-  52% {
-    opacity: 0.98;
-  }
-  84% {
-    opacity: 0.88;
-  }
-  86% {
-    opacity: 1;
-  }
-}
-
 @keyframes radarSweep {
   0% {
     transform: rotate(0deg);
@@ -144,10 +123,6 @@
   animation: holoSpinFlat 5.5s linear infinite;
 }
 
-.animate-holo-flicker {
-  animation: holoFlicker 3.2s linear infinite;
-}
-
 .animate-radar-sweep {
   animation: radarSweep 1.6s linear infinite;
 }
@@ -165,7 +140,6 @@
   .animate-holo-2,
   .animate-holo-3,
   .animate-holo-flat,
-  .animate-holo-flicker,
   .animate-radar-sweep,
   .animate-spin-3d {
     animation: none !important;

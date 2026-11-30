@@ -11,7 +11,7 @@ const NAV_LINKS = [
 
 export function TopNav({ onReplayIntro }: TopNavProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#040308]/80 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#040308]/92">
       <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-4 py-4 sm:gap-8 sm:px-6">
         {/* Zone 1: Brand Wordmark */}
         <a

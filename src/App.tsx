@@ -19,8 +19,8 @@ export default function App() {
 
   return (
     <div id="home" className="relative min-h-screen bg-[#040308] text-zinc-100">
-      {/* Shooting Star Night Sky Background */}
-      <ShootingStarSky interactive={!showIntro} intensity="vivid" />
+      {/* Shooting Star Night Sky Background (paused while fullscreen intro plays) */}
+      <ShootingStarSky interactive={!showIntro} paused={showIntro} intensity="vivid" />
 
       {/* Futuristic 3D Intro Sequence */}
       <AnimatePresence>
