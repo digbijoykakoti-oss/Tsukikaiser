@@ -4,6 +4,7 @@ import { EDUCATION, SKILLS } from './data/portfolioData';
 import { ShootingStarSky } from './components/ShootingStarSky';
 import { IntroSequence } from './components/IntroSequence';
 import { TopNav } from './components/TopNav';
+import { ThankYouHologram } from './components/ThankYouHologram';
 import { welcomeVoice } from './utils/holoSound';
 
 export default function App() {
@@ -160,6 +161,9 @@ export default function App() {
               </div>
             </div>
           </section>
+
+          {/* 3D HOLOGRAM THANK YOU */}
+          <ThankYouHologram />
         </main>
 
         {/* MINIMAL FOOTER */}
