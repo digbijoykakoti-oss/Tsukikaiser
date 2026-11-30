@@ -5,14 +5,14 @@ import { ShootingStarSky } from './components/ShootingStarSky';
 import { IntroSequence } from './components/IntroSequence';
 import { TopNav } from './components/TopNav';
 import { ThankYouHologram } from './components/ThankYouHologram';
-import { welcomeVoice } from './utils/holoSound';
+import { introAudio } from './utils/holoSound';
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [introKey, setIntroKey] = useState(0);
 
   const handleReplayIntro = () => {
-    welcomeVoice.unlock();
+    introAudio.unlock();
     setIntroKey((k) => k + 1);
     setShowIntro(true);
   };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, Volume2, VolumeX } from 'lucide-react';
-import { welcomeVoice } from '../utils/holoSound';
+import { introAudio } from '../utils/holoSound';
 
 type IntroStage = 'scanning' | 'granted' | 'welcome';
 
@@ -12,25 +12,36 @@ interface IntroSequenceProps {
 export function IntroSequence({ onComplete }: IntroSequenceProps) {
   const [stage, setStage] = useState<IntroStage>('scanning');
   const [scanProgress, setScanProgress] = useState(0);
-  const [bootPhase, setBootPhase] = useState<'ignite' | 'calibrate' | 'scan'>('ignite');
-  const [tilt, setTilt] = useState({ rx: 8, ry: -8 });
-  const [muted, setMuted] = useState(() => welcomeVoice.isMuted());
+  const [tilt, setTilt] = useState({ rx: 6, ry: -6 });
+  const [muted, setMuted] = useState(() => introAudio.isMuted());
   const stageRef = useRef<IntroStage>('scanning');
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     stageRef.current = stage;
   }, [stage]);
 
-  // Preload voices and unlock speechSynthesis on first user interaction
+  // Preload voices and unlock audio/speech on first user interaction
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.getVoices();
     }
 
     const handleUnlock = () => {
-      welcomeVoice.unlock();
+      const wasSuspended = introAudio.isSuspended();
+      const running = introAudio.unlock();
       if (stageRef.current === 'welcome') {
-        welcomeVoice.speakWelcome();
+        introAudio.speakAuthenticationComplete();
+      } else if (running && wasSuspended) {
+        if (stageRef.current === 'scanning') {
+          introAudio.playScanEffect(2.2);
+        } else if (stageRef.current === 'granted') {
+          introAudio.playAccessGranted();
+        }
       }
     };
 
@@ -46,8 +57,9 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
       setScanProgress(100);
-      setBootPhase('scan');
     }
+
+    introAudio.playScanEffect(2.9);
 
     let progressFrame = 0;
     const startTime = performance.now();
@@ -56,17 +68,9 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     const tickProgress = (now: number) => {
       const elapsed = now - startTime;
       const linear = Math.min(1, elapsed / scanDuration);
-      const eased = linear < 0.25 ? linear * 0.6 : 0.15 + ((linear - 0.25) / 0.75) * 0.85;
+      const eased = 1 - Math.pow(1 - linear, 1.35);
       const pct = Math.min(100, Math.round(eased * 100));
       setScanProgress(pct);
-
-      if (elapsed < 650) {
-        setBootPhase('ignite');
-      } else if (elapsed < 1350) {
-        setBootPhase('calibrate');
-      } else {
-        setBootPhase('scan');
-      }
 
       if (linear < 1) {
         progressFrame = window.requestAnimationFrame(tickProgress);
@@ -77,15 +81,17 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
 
     const grantedTimer = window.setTimeout(() => {
       setStage('granted');
+      introAudio.playAccessGranted();
     }, 3050);
 
     const welcomeTimer = window.setTimeout(() => {
       setStage('welcome');
-      welcomeVoice.speakWelcome();
+      introAudio.speakAuthenticationComplete();
     }, 4850);
 
     const completeTimer = window.setTimeout(() => {
-      onComplete();
+      introAudio.stopAll();
+      onCompleteRef.current();
     }, 7350);
 
     return () => {
@@ -93,9 +99,9 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       window.clearTimeout(grantedTimer);
       window.clearTimeout(welcomeTimer);
       window.clearTimeout(completeTimer);
-      welcomeVoice.stop();
+      introAudio.stopAll();
     };
-  }, [onComplete]);
+  }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const { clientX, clientY, currentTarget } = e;
@@ -103,8 +109,8 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     const nx = (clientX - rect.left) / Math.max(1, rect.width) - 0.5;
     const ny = (clientY - rect.top) / Math.max(1, rect.height) - 0.5;
     setTilt({
-      rx: Number((-ny * 18).toFixed(2)),
-      ry: Number((nx * 20).toFixed(2)),
+      rx: Number((-ny * 16).toFixed(2)),
+      ry: Number((nx * 18).toFixed(2)),
     });
   };
 
@@ -112,12 +118,12 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     e.stopPropagation();
     const nextMuted = !muted;
     setMuted(nextMuted);
-    welcomeVoice.setMuted(nextMuted);
+    introAudio.setMuted(nextMuted);
     if (!nextMuted) {
-      welcomeVoice.unlock();
-      if (stage === 'welcome') {
-        welcomeVoice.speakWelcome();
-      }
+      introAudio.unlock();
+      if (stage === 'scanning') introAudio.playScanEffect(1.8);
+      else if (stage === 'granted') introAudio.playAccessGranted();
+      else introAudio.speakAuthenticationComplete();
     }
   };
 
@@ -125,20 +131,18 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (scanProgress / 100) * circumference;
 
-  const statusWord = bootPhase === 'ignite' ? 'Booting' : 'Scanning';
-
   return (
     <motion.div
       onPointerMove={handlePointerMove}
       onClick={() => {
         if (stage === 'welcome') {
-          welcomeVoice.stop();
-          onComplete();
+          introAudio.stopAll();
+          onCompleteRef.current();
         }
       }}
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.04, filter: 'blur(8px)' }}
-      transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+      exit={{ opacity: 0, scale: 1.02 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#030208] px-6"
       role="dialog"
       aria-label="3D holographic scanning sequence"
@@ -156,10 +160,10 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       {/* 3D Holographic Chamber Backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <motion.div
-          initial={{ opacity: 0, scale: 0.4 }}
+          initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute left-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-700 blur-3xl"
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute left-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-colors duration-700"
           style={{
             background:
               stage === 'granted'
@@ -170,9 +174,9 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
 
         {/* Boot-up Optical Horizon Flash */}
         <motion.div
-          initial={{ scaleX: 0, opacity: 1 }}
+          initial={{ scaleX: 0, opacity: 0.9 }}
           animate={{ scaleX: 1, opacity: 0.45 }}
-          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
           className="absolute left-1/2 top-1/2 h-[2px] w-[96vw] max-w-5xl -translate-x-1/2 -translate-y-1/2 blur-[0.8px] transition-colors duration-700"
           style={{
             background:
@@ -186,7 +190,7 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 0.38 }}
-          transition={{ duration: 0.85, delay: 0.15 }}
+          transition={{ duration: 0.85, delay: 0.1 }}
           className="absolute inset-x-0 bottom-0 h-[44vh]"
           style={{
             backgroundImage:
@@ -209,14 +213,14 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
           {stage === 'scanning' && (
             <motion.div
               key="stage-scanning"
-              initial={{ opacity: 0, scaleY: 0.04, scaleX: 1.35 }}
-              animate={{ opacity: 1, scaleY: 1, scaleX: 1 }}
-              exit={{ opacity: 0, scale: 1.12, rotateX: 14 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="preserve-3d animate-holo-flicker relative flex flex-col items-center"
+              initial={{ opacity: 0, scale: 0.88 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.05 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="preserve-3d relative flex flex-col items-center will-change-transform"
               style={{
                 transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-                transition: 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             >
               {/* Hologram Volumetric Projection Beam From Base Emitter */}
@@ -234,10 +238,7 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
               {/* Multi-Axis Spinning 3D Holographic Sphere */}
               <div className="preserve-3d relative flex h-80 w-80 items-center justify-center sm:h-[360px] sm:w-[360px]">
                 {/* Deep Z-Back Holographic Field */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.7, delay: 0.2 }}
+                <div
                   className="absolute inset-2 rounded-full border border-purple-500/35 bg-purple-950/20 shadow-[0_0_90px_rgba(147,51,234,0.55)]"
                   style={{ transform: 'translateZ(-56px)' }}
                 />
@@ -313,30 +314,27 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
                 </svg>
 
                 {/* Central Translucent 3D Hologram Core */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.6 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.55, delay: 0.3 }}
-                  className="relative flex h-48 w-48 flex-col items-center justify-center overflow-hidden rounded-full border border-purple-200/65 bg-purple-950/35 backdrop-blur-sm shadow-[inset_0_0_50px_rgba(168,85,247,0.6),0_0_48px_rgba(192,132,252,0.55)] sm:h-52 sm:w-52"
+                <div
+                  className="relative flex h-48 w-48 flex-col items-center justify-center overflow-hidden rounded-full border border-purple-200/65 bg-[#0c051c]/80 shadow-[inset_0_0_50px_rgba(168,85,247,0.6),0_0_48px_rgba(192,132,252,0.55)] sm:h-52 sm:w-52"
                   style={{ transform: 'translateZ(46px)' }}
                 >
                   {/* Hologram Scanline Texture */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-35"
+                    className="pointer-events-none absolute inset-0 opacity-30"
                     style={{
                       backgroundImage:
                         'repeating-linear-gradient(0deg, rgba(216,180,254,0.22) 0px, rgba(216,180,254,0.22) 1px, transparent 1px, transparent 4px)',
                     }}
                   />
 
-                  {/* Fast Conic Radar Sweep */}
+                  {/* Smooth Conic Radar Sweep */}
                   <div
                     aria-hidden="true"
-                    className="animate-radar-sweep pointer-events-none absolute inset-0 rounded-full opacity-65"
+                    className="animate-radar-sweep pointer-events-none absolute inset-0 rounded-full opacity-60"
                     style={{
                       background:
-                        'conic-gradient(from 0deg, rgba(232,121,249,0.6) 0deg, rgba(168,85,247,0.14) 52deg, transparent 96deg)',
+                        'conic-gradient(from 0deg, rgba(232,121,249,0.55) 0deg, rgba(168,85,247,0.14) 52deg, transparent 96deg)',
                     }}
                   />
 
@@ -351,9 +349,9 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
                   </span>
 
                   <span className="relative mt-2 font-mono text-[11px] tracking-[0.26em] text-purple-100 uppercase drop-shadow-[0_0_10px_rgba(192,132,252,0.9)]">
-                    {statusWord}
+                    Scanning
                   </span>
-                </motion.div>
+                </div>
               </div>
 
               {/* 3D Hologram Projector Emitter Base Disc */}
@@ -372,14 +370,14 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
           {stage === 'granted' && (
             <motion.div
               key="stage-granted"
-              initial={{ opacity: 0, scale: 0.72, rotateY: -22 }}
-              animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-              exit={{ opacity: 0, scale: 1.12, rotateX: -12 }}
-              transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
-              className="preserve-3d flex flex-col items-center"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.05 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="preserve-3d flex flex-col items-center will-change-transform"
               style={{
                 transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-                transition: 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             >
               <div className="preserve-3d relative flex h-72 w-72 items-center justify-center sm:h-80 sm:w-80">
@@ -430,14 +428,14 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
           {stage === 'welcome' && (
             <motion.div
               key="stage-welcome"
-              initial={{ opacity: 0, scale: 0.85, rotateX: 20 }}
-              animate={{ opacity: 1, scale: 1, rotateX: 0 }}
-              exit={{ opacity: 0, scale: 1.06, y: -12 }}
-              transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
-              className="preserve-3d flex w-full max-w-lg flex-col items-center"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.04 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="preserve-3d flex w-full max-w-lg flex-col items-center will-change-transform"
               style={{
                 transform: `rotateX(${tilt.rx * 0.8}deg) rotateY(${tilt.ry * 0.8}deg)`,
-                transition: 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             >
               <div className="preserve-3d relative w-full">

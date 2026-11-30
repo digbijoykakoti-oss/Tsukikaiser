@@ -26,7 +26,7 @@ export function ThankYouHologram() {
     >
       <div className="scene-3d relative flex w-full max-w-lg flex-col items-center justify-center py-6">
         <div
-          className="preserve-3d animate-holo-flicker relative flex w-full flex-col items-center"
+          className="preserve-3d relative flex w-full flex-col items-center"
           style={{
             transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
             transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -71,7 +71,7 @@ export function ThankYouHologram() {
 
             {/* Translucent Hologram Projection Surface */}
             <div
-              className="relative overflow-hidden bg-gradient-to-b from-[#1e0b3f]/70 via-[#0e0521]/75 to-[#160830]/70 px-8 py-12 text-center backdrop-blur-sm shadow-[inset_0_0_42px_rgba(168,85,247,0.45),0_0_60px_rgba(147,51,234,0.4)]"
+              className="relative overflow-hidden bg-gradient-to-b from-[#1e0b3f]/85 via-[#0e0521]/90 to-[#160830]/85 px-8 py-12 text-center shadow-[inset_0_0_42px_rgba(168,85,247,0.45),0_0_60px_rgba(147,51,234,0.4)]"
               style={{
                 transform: 'translateZ(24px)',
                 clipPath:
